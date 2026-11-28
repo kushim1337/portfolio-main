@@ -1,0 +1,157 @@
+{
+  "name": "Régua de cobrança",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "getAll",
+        "tableId": "cobranca_do_dia",
+        "returnAll": true
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Ler cobranças",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase erp-dev"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "Loja Exemplo <cobranca@loja.test>",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $json.assunto }}",
+        "emailFormat": "text",
+        "text": "=Olá, {{ $json.cliente_nome || $json.nome || 'cliente' }},\n\nSegue o lembrete referente à sua cobrança:\n- Descrição: {{ $json.descricao || '-' }}\n- Parcela: {{ $json.parcela ?? '-' }}\n- Valor: R$ {{ Number($json.valor ?? 0).toFixed(2).replace('.', ',') }}\n- Vencimento: {{ ($json.vencimento || '').toString().slice(0, 10).split('-').reverse().join('/') }}\n\nSe você já pagou, desconsidere esta mensagem.\n\nAtenciosamente,\n{{ $json.empresa_nome || 'Loja Exemplo' }}\nCNPJ: {{ $json.empresa_cnpj || $json.cnpj || '00.000.000/0001-00' }}\nEndereço: {{ $json.empresa_endereco || $json.endereco || 'Rua Exemplo, 100 - Centro - São Paulo/SP' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "SMTP Mailpit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "create",
+        "tableId": "cobranca_envios",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "empresa_id",
+              "fieldValue": "={{ $('Ler cobranças').item.json.empresa_id }}"
+            },
+            {
+              "fieldId": "titulo_id",
+              "fieldValue": "={{ $('Ler cobranças').item.json.titulo_id }}"
+            },
+            {
+              "fieldId": "etapa",
+              "fieldValue": "={{ $('Ler cobranças').item.json.etapa }}"
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Anotar envio",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase erp-dev"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Ler cobranças",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler cobranças": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar e-mail": {
+      "main": [
+        [
+          {
+            "node": "Anotar envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

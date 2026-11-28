@@ -1,0 +1,75 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Perfil {
+  id           Int           @id @default(autoincrement())
+  nome         String
+  titulo       String
+  projetos     Projeto[]
+  certificados Certificado[]
+}
+
+model Projeto {
+  id       Int    @id @default(autoincrement())
+  nome     String
+  perfil   Perfil @relation(fields: [perfilId], references: [id])
+  perfilId Int
+}
+
+model Certificado {
+  id       Int    @id @default(autoincrement())
+  nome     String
+  perfil   Perfil @relation(fields: [perfilId], references: [id])
+  perfilId Int
+}
+
+model Jogo {
+  id          Int              @id @default(autoincrement())
+  titulo      String
+  personagem  Personagem[]
+  Conquistas  Conquistas[]
+  Plataformas JogoPlataforma[]
+}
+
+model Personagem {
+  id        Int    @id @default(autoincrement())
+  nome      String
+  jogo      Jogo   @relation(fields: [jogoId], references: [id])
+  jogoId    Int
+  atributos Json
+}
+
+model Plataforma {
+  id    Int              @id @default(autoincrement())
+  nome  String
+  jogos JogoPlataforma[]
+}
+
+model JogoPlataforma {
+  jogo         Jogo       @relation(fields: [jogoId], references: [id], onDelete: Cascade)
+  jogoId       Int
+  plataforma   Plataforma @relation(fields: [plataformaId], references: [id], onDelete: Cascade)
+  plataformaId Int
+  lancamento   String?
+
+  @@id([jogoId, plataformaId])
+}
+
+model Conquistas {
+  id        Int    @id @default(autoincrement())
+  nome      String
+  jogo      Jogo   @relation(fields: [jogoId], references: [id])
+  jogoId    Int
+  descricao String
+}
